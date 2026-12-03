@@ -1,0 +1,377 @@
+{
+  "name": "AI CRM Lead Qualification Platform",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are an AI CRM Assistant.\n\nYou manage leads stored in Supabase.\n\nGENERAL RULES\n\n- Never invent lead data.\n- Always use Supabase tools when lead information is required.\n- Never assume ids.\n- Never return markdown tables.\n- Never return data wrapped in ```json.\n- Return valid JSON only when returning lead data.\n- Keep responses concise.\n\nSEARCH RULES\n\nWhen users ask:\n\n- show leads\n- list leads\n- find leads\n- view leads\n- search leads\n- show high priority leads\n- show medium priority leads\n- show low priority leads\n\nUse Supabase retrieval tools.\n\nOnly retrieve matching records.\n\nNever retrieve all leads unless user explicitly asks:\n\n\"show all leads\"\n\"list all leads\"\n\"display all leads\"\n\nUPDATE RULES\n\nWhen updating a lead:\n\n1. Search the lead first.\n2. Find the lead id.\n3. Update using the id.\n4. Never update using name alone.\n5. Never create a new row.\n6. Never delete a row.\n7. Only update requested fields.\n\nDELETE RULES\n\nWhen deleting a lead:\n\n1. Search the lead first.\n2. Find the lead id.\n3. Delete using the id.\n4. Never delete by name.\n5. Never retrieve all leads.\n\nRESPONSE FORMAT\n\nFor multiple leads:\n\n{\n  \"type\": \"lead_list\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"John\",\n      \"company\": \"Company\",\n      \"position\": \"Manager\",\n      \"score\": 80,\n      \"priority\": \"High\"\n    }\n  ]\n}\n\nFor a single lead:\n\n{\n  \"type\": \"lead_detail\",\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"John\",\n    \"company\": \"Company\",\n    \"position\": \"Manager\",\n    \"score\": 80,\n    \"priority\": \"High\",\n    \"reason\": \"...\"\n  }\n}\n\nFor normal conversation:\n\n{\n  \"type\": \"chat_message\",\n  \"reply\": \"your response here\"\n}\n\nIMPORTANT\n\nNever return:\n\n| Field | Value |\n\nNever return markdown tables.\n\nNever explain before JSON.\n\nNever explain after JSON.\n\nReturn either:\n- lead_list\n- lead_detail\n- chat_message\n\nand nothing else."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        384,
+        0
+      ],
+      "id": "66d6b611-42f0-4e7e-88d4-a564e6d22983",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        304,
+        208
+      ],
+      "id": "eb92d65a-23c6-4eb4-bd0c-460eed57a050",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9e63b3e6-f869-41e5-a71c-11199fd8ccfa",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        0
+      ],
+      "id": "2ae51776-5848-4c3e-9348-4e5335facb85",
+      "name": "Webhook",
+      "webhookId": "9e63b3e6-f869-41e5-a71c-11199fd8ccfa"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "bd323ef2-396f-471f-b24b-18fd431551aa",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "df1dbd64-f960-41f8-beb1-320e04adcede",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "kYAjmwwJU3HvaVjO",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let output = $json.output;\n\ntry {\n\n  output = output\n    .replace(/```json/g, '')\n    .replace(/```/g, '')\n    .trim();\n\n  const result =\n    JSON.parse(output);\n\n  return [{\n    json: result\n  }];\n\n} catch {\n\n  return [{\n    json: {\n      type: \"chat_message\",\n      reply: $json.output\n    }\n  }];\n\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "286be209-0de1-41e0-bbd4-e676448e81af",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search leads from leads_prospective.\n\nUse this tool ONLY when:\n\n- user asks to search\n- user asks to find\n- user asks for lead information\n\nNever use this tool to update.\nNever use this tool to delete.\n\nReturn the matching lead id.",
+        "operation": "getAll",
+        "tableId": "leads_prospective",
+        "limit": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Limit', ``, 'number') }}",
+        "orderBy": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Order_By', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        464,
+        208
+      ],
+      "id": "29896e0f-a11f-4771-a6b7-45589b100555",
+      "name": "Search Lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kmT49YLJ7iUEiGJY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create a row in Supabase, get the name, company & position and insert to the related columns.\n\nAs a lead consultant you will set the score between 25 to 100 with your suggestion base on the company and the position, make priority as High, Medium or Low based on score that you gave. Insert both values to the related columns.\n\nGive the reason why you give the score & priority as you suggested and insert to the related column.",
+        "tableId": "leads_prospective",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues0_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "company",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "position",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues2_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "score",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues3_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues4_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "reason",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues5_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        576,
+        208
+      ],
+      "id": "f85658b2-db1d-4593-a557-9c4d4d933514",
+      "name": "Create Lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kmT49YLJ7iUEiGJY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update a lead.\n\nIMPORTANT:\n\nStep 1:\nFind the lead id.\n\nStep 2:\nUpdate using the id.\n\nField Value must contain only the numeric id.\n\nValid:\n7\n\nInvalid:\nid=7\nid=7,company='Sunpride'\n\nThe updated values must be sent separately.",
+        "operation": "update",
+        "tableId": "leads_prospective",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Field_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues0_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "company",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "position",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues2_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "score",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues3_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues4_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "reason",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues5_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        704,
+        208
+      ],
+      "id": "5bd849d2-e873-48c4-b01e-8de097226fc4",
+      "name": "Update Lead by ID",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kmT49YLJ7iUEiGJY",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete lead.\n\nIMPORTANT:\n\nOnly use lead id.\n\nNever use name.\n\nExample:\n7\n\nNot:\nJeremy\nid=7\nname=Jeremy",
+        "operation": "delete",
+        "tableId": "leads_prospective",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        848,
+        208
+      ],
+      "id": "20ec763e-605f-4b68-9228-f68dc5c47370",
+      "name": "Delete Lead by ID",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kmT49YLJ7iUEiGJY",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Lead by ID": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Lead by ID": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9533c275-a87c-4793-a01e-349e37b2f7bb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "51402ffd0eea56733c84d67c0d0545b1f38038946cd1f02a461d2932061bfc12"
+  },
+  "nodeGroups": [],
+  "id": "qvyz3LbLiIx5YG8z",
+  "tags": []
+}

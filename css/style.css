@@ -1,0 +1,140 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #f4f6f9;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 30px;
+}
+
+.container {
+    width: 100%;
+    max-width: 900px;
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.1);
+}
+
+h1 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+#chat {
+    height: 300px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+    background: #fafafa;
+    margin-bottom: 15px;
+}
+
+.message {
+    margin-bottom: 15px;
+}
+
+.user {
+    text-align: right;
+}
+
+.assistant {
+    text-align: left;
+}
+
+.bubble {
+    display: inline-block;
+    padding: 10px 14px;
+    border-radius: 12px;
+    max-width: 80%;
+    line-height: 1.5;
+}
+
+.user .bubble {
+    background: #0078ff;
+    color: white;
+}
+
+.assistant .bubble {
+    background: #ececec;
+    color: #333;
+}
+
+/* LEAD CARDS */
+
+.lead-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 15px;
+}
+
+.lead-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.priority-high {
+    background: #dc3545;
+    color: white;
+    border-radius: 20px;
+    padding: 5px 10px;
+}
+
+.priority-medium {
+    background: #ffc107;
+    color: #222;
+    border-radius: 20px;
+    padding: 5px 10px;
+}
+
+.priority-low {
+    background: #198754;
+    color: white;
+    border-radius: 20px;
+    padding: 5px 10px;
+}
+
+.reason {
+    margin-top: 10px;
+    color: #666;
+    font-size: 13px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 120px;
+    max-height: 250px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+button {
+    background: #0078ff;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #005fd1;
+}
+
+.loading {
+    margin-top: 10px;
+    color: #777;
+}
