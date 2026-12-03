@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 Requirements:
 
 \- n8n
@@ -30,3 +31,6 @@ Features:
 
 \- Chat UI
 
+=======
+# AI-Recruitment-and-CV-Screening-Platform
+>>>>>>> 9c1ab0a619df34d5797ff684a6a0fc9f719c5e63
